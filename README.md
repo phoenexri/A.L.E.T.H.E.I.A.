@@ -5,7 +5,7 @@ A from-scratch 7-DOF robotic arm with a telescoping boom and a tentacle-style wr
 > Built by Arjun, a Purdue student working toward electrical engineering and humanoid robotics. Follow the build on Instagram: [@arjuna.mov](https://www.instagram.com/arjuna.mov)
 
 ## Goals
-- Learn ECE, mechanical design and controls by building every layer myself
+- Learn ECE, mechanical design, CAD, and controls by building every layer myself
 - Grip odd shapes with a multi-tentacle gripper instead of a standard claw
 - Reach 0.5 mm repeatability on a student budget
 
