@@ -1,5 +1,4 @@
 # ALETHEIA ("Ally")
-**Always Lying Even Though Humans Expect Intelligent Actions**
 
 A from-scratch 7-DOF robotic arm with a telescoping boom and a tentacle-style wrapping gripper. I'm designing every layer myself, from the mechanics and CAD to the PCBs, motor drivers and control software, to learn hands-on what a classroom project can't teach.
 
