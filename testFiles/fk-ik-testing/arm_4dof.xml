@@ -1,0 +1,114 @@
+<mujoco model="arm_4dof">
+  <!-- angle="degree" is the default; written out so it's obvious.
+       Everything else is SI units. -->
+  <compiler angle="degree" autolimits="true"/>
+
+  <!-- timestep: 2 ms physics step. gravity is on by default (0 0 -9.81). -->
+  <option timestep="0.002" integrator="implicitfast"/>
+
+  <default>
+    <!-- Defaults apply to every element of that type unless overridden.
+         contype/conaffinity = 0 turns collisions OFF for arm parts, so the
+         links can pass through each other and the floor. For FK/IK work that
+         keeps things simple; turn it on later when you care about contact. -->
+    <geom contype="0" conaffinity="0" rgba="0.75 0.75 0.8 1"/>
+    <joint damping="0.5" armature="0.01"/>
+    <site size="0.012" rgba="1 0.2 0.2 1"/>
+  </default>
+
+  <visual>
+    <global offwidth="1280" offheight="720"/>
+  </visual>
+
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.2 0.25 0.3" rgb2="0.15 0.18 0.22"/>
+    <material name="grid" texture="grid" texrepeat="8 8" reflectance="0.1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 2" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="1 1 0.05" material="grid"/>
+
+    <!-- ===== Base (fixed to the world: no joint) ===== -->
+    <body name="base" pos="0 0 0">
+      <geom type="cylinder" size="0.06 0.05"
+            pos="0 0 0.05" mass="1.0"
+            rgba="0.3 0.3 0.35 1"/>
+
+      <!-- ===== Turret: spins about vertical z (joint 1, base_yaw) ===== -->
+      <body name="turret" pos="0 0 0.1">
+        <joint name="base_yaw" type="hinge" axis="0 0 1"
+               range="-180 180"/>
+        <geom type="sphere" size="0.032" mass="0.05" rgba="0.3 0.3 0.35 1"/>
+
+        <!-- ===== Upper arm (outer tube): pitches up/down (joint 2) ===== -->
+        <!-- Body frame origin = shoulder axis. Link drawn along +x. -->
+        <body name="upper_arm" pos="0 0 0">
+          <joint name="shoulder" type="hinge" axis="0 -1 0"
+                 range="-30 120"/>
+          <geom name="upper_arm_geom" type="capsule" size="0.02"
+                fromto="0 0 0  0.25 0 0" mass="0.3"/>
+
+          <!-- ===== Telescope (inner tube): slides along +x (joint 3) ===== -->
+          <!-- A slide joint moves the body (and everything below it) along
+               its axis. At qpos=0 it is fully retracted; at qpos=travel it is
+               fully extended. -->
+          <body name="telescope" pos="0 0 0">
+            <joint name="telescope" type="slide" axis="1 0 0"
+                   range="0 0.1" damping="5.0"/>
+            <geom name="telescope_geom" type="capsule" size="0.013999999999999999"
+                  fromto="0.1 0 0  0.25 0 0"
+                  mass="0.15" rgba="0.9 0.6 0.2 1"/>
+
+            <!-- ===== Forearm: elbow pitch (joint 4) ===== -->
+            <!-- Elbow axis sits at the END of the inner tube, so extending
+                 the telescope pushes the elbow outward. -->
+            <body name="forearm" pos="0.25 0 0">
+              <joint name="elbow" type="hinge" axis="0 -1 0"
+                     range="-150 150"/>
+              <geom name="forearm_geom" type="capsule" size="0.018000000000000002"
+                    fromto="0 0 0  0.25 0 0" mass="0.25"
+                    rgba="0.4 0.6 0.9 1"/>
+
+              <!-- Site = a named point with no physics. Read its world
+                   position with data.site('ee').xpos -->
+              <site name="ee" pos="0.25 0 0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!-- position actuator = built-in PD servo:
+           force = kp * (ctrl - qpos) - kv * qvel
+         ctrl is the TARGET joint position, in RADIANS for hinges.
+         Units gotcha: compiler angle="degree" converts joint range, but
+         NOT actuator ctrlrange (checked in MuJoCo 4.1). So ctrlrange is
+         written in radians here. -->
+    <position name="base_yaw_servo" joint="base_yaw"
+              kp="200.0" kv="5.0"
+              ctrlrange="-3.1416 3.1416"/>
+    <position name="shoulder_servo" joint="shoulder"
+              kp="200.0" kv="5.0"
+              ctrlrange="-0.5236 2.0944"/>
+    <position name="telescope_servo" joint="telescope"
+              kp="2000.0" kv="50.0"
+              ctrlrange="0 0.1"/>
+    <position name="elbow_servo" joint="elbow"
+              kp="200.0" kv="5.0"
+              ctrlrange="-2.6180 2.6180"/>
+  </actuator>
+
+  <sensor>
+    <!-- Sensors are optional (you can read data.qpos directly), but they
+         show up in data.sensordata and are how you'd model real encoders. -->
+    <jointpos name="base_yaw_pos"  joint="base_yaw"/>
+    <jointpos name="shoulder_pos"  joint="shoulder"/>
+    <jointpos name="telescope_pos" joint="telescope"/>
+    <jointpos name="elbow_pos"     joint="elbow"/>
+    <framepos name="ee_pos" objtype="site" objname="ee"/>
+  </sensor>
+</mujoco>
